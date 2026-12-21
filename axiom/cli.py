@@ -18,7 +18,7 @@ from axiom.codegen_llvm import LLVMCodeGenerator
 from axiom.resolver import ModuleResolver, ModuleError
 from axiom.formatter import format_source
 from axiom.prover import SymbolicProver, ProofError
-from axiom.z3_prover import Z3Prover
+from axiom.z3_prover import SolverUnknown, Z3Prover
 
 CLR_RED = "\033[1;31m"
 CLR_GREEN = "\033[1;32m"
@@ -241,7 +241,9 @@ def cmd_build(args):
             ll_temp_file = tf.name
 
         try:
-            opt_level = f"-O{args.opt}" if hasattr(args, 'opt') and args.opt else "-O3"
+            # Preserve local variable locations for -g unless -O is explicit.
+            opt = getattr(args, "opt", None)
+            opt_level = f"-O{opt}" if opt is not None else ("-O0" if dbg_enabled else "-O3")
             sanitizer_flags = get_sanitizer_flags(args)
             dbg_flags = ["-g"] if getattr(args, 'debug', False) else []
             target = getattr(args, 'target', None)
@@ -359,6 +361,15 @@ def cmd_run(args):
         if os.path.exists(bin_path):
             os.remove(bin_path)
 
+def _report_smt_unknown(summary):
+    if summary.status == "PARTIAL_VERIFICATION_UNKNOWN":
+        for detail in summary.details:
+            print(f"{CLR_YELLOW}{detail}{CLR_RESET}")
+        if not summary.has_loops:
+            sys.exit(2)
+        # Keep the detailed loop diagnostics below.
+
+
 def cmd_check(args):
     input_file = Path(args.file)
     if not input_file.exists():
@@ -389,6 +400,7 @@ def cmd_check(args):
             if use_smt:
                 z3_prover = Z3Prover()
                 summary = z3_prover.verify_program(program)
+                _report_smt_unknown(summary)
                 if summary.has_loops:
                     print(f"{CLR_YELLOW}⚠ Kısmi Doğrulama / Döngü Nedeniyle Kanıtlanamadı (Unknown):{CLR_RESET} '{input_file}'")
                     print(f"  • Döngü İçeren Fonksiyonlar    : {CLR_BOLD}{', '.join(summary.loop_functions)}{CLR_RESET}")
@@ -420,6 +432,7 @@ def cmd_prove(args):
         if getattr(args, 'smt', False):
             z3_prover = Z3Prover()
             summary = z3_prover.verify_program(program)
+            _report_smt_unknown(summary)
             if summary.has_loops:
                 print(f"{CLR_YELLOW}⚠ Kısmi Doğrulama / Döngü Nedeniyle Kanıtlanamadı (Unknown):{CLR_RESET} '{input_file}'")
                 print(f"  • Uyarı                        : {CLR_YELLOW}Döngü (while/for) içeren fonksiyonlar için döngü invariantı olmaksızın kesin ispat yapılamaz.{CLR_RESET}")
@@ -485,6 +498,9 @@ def cmd_emit_smt(args):
             print(f"{CLR_GREEN}✓ SMT-LIB2 Kodu Yazıldı:{CLR_RESET} -> {args.output}")
         else:
             print(smt_code)
+    except SolverUnknown as exc:
+        print(f"{CLR_YELLOW}Z3 UNKNOWN: {exc}{CLR_RESET}", file=sys.stderr)
+        sys.exit(2)
     except (LexerError, ParserError, SemanticError, ModuleError, ProofError, NotImplementedError) as e:
         print(f"{CLR_RED}{e}{CLR_RESET}", file=sys.stderr)
         sys.exit(1)
@@ -907,7 +923,7 @@ def main():
     p_build = subparsers.add_parser("build", help="Axiom kodundan tek basina calisan yerel ikili dosya (ELF) derle")
     p_build.add_argument("file", help="Derlenecek .ax dosyasi")
     p_build.add_argument("-o", "--output", help="Cikti ikili dosya adi")
-    p_build.add_argument("-O", "--opt", default="3", help="Optimizasyon seviyesi (0, 1, 2, 3)")
+    p_build.add_argument("-O", "--opt", default=None, help="Optimizasyon seviyesi (0, 1, 2, 3)")
     p_build.add_argument("-g", "--debug", action="store_true", help="DWARF hata ayıklama sembolleri ile derle")
     p_build.add_argument("--target", help="Çapraz derleme hedefi: windows, x86_64-linux-gnu, aarch64-linux-gnu, wasm32-wasi")
     p_build.add_argument("--sysroot", help="Çapraz derleme için hedef sysroot dizini (örn. WASI SDK sysroot)")

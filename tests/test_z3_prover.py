@@ -2,6 +2,9 @@
 Axiom Programming Language (λx) - Z3 SMT Theorem Prover Unit and E2E Tests
 """
 import pytest
+import shutil
+import sys
+import z3
 import subprocess
 import tempfile
 import os
@@ -255,3 +258,101 @@ def test_z3_prover_complex_boolean_logic():
     summary = run_z3_prover(code)
     assert summary.verified_functions == 1
     assert summary.proved_theorems >= 1
+
+
+def test_negative_division_rejects_floor():
+    with pytest.raises(ProofError, match="ensures"):
+        run_z3_prover("""
+        fn half(x: int) -> int requires x == -3 ensures return == -2 {
+            return x / 2
+        }
+        """)
+
+
+@pytest.mark.parametrize("backend", ["c", "llvm"])
+def test_signed_division_matches_native(tmp_path, backend):
+    if backend == "llvm" and not shutil.which("clang"):
+        pytest.skip("clang gerekli")
+    functions, calls, outputs = [], [], []
+    for i, (a, b, q, r) in enumerate([
+        (3, 2, 1, 1), (-3, 2, -1, -1), (3, -2, -1, 1),
+        (-3, -2, 1, -1), (-1, 2, 0, -1), (-4, 2, -2, 0),
+    ]):
+        for name, op, expected in [("quot", "/", q), ("rem", "%", r)]:
+            functions.append(f"""
+            fn {name}{i}(x: int, y: int) -> int
+                requires x == {a}
+                requires y == {b}
+                ensures return == {expected}
+            {{ return x {op} y }}
+            """)
+            outputs.append(str(expected))
+            calls.append(f"print({name}{i}({a}, {b}))")
+    source = "\n".join(functions + ["fn main() -> int {", *calls, "return 0", "}"])
+    assert run_z3_prover(source).status == "PROVED"
+    path = tmp_path / "signed.ax"
+    path.write_text(source)
+    binary = tmp_path / "signed"
+    cli = Path(__file__).resolve().parents[1] / "bin/axiom"
+    subprocess.run([sys.executable, cli, "build", path, "--backend", backend,
+                    "-o", binary], check=True)
+    run = subprocess.run([binary], check=True, capture_output=True, text=True)
+    assert run.stdout.split() == outputs
+
+
+@pytest.mark.parametrize("command,flag", [("check", "--smt"), ("check", "--all"), ("prove", "--smt")])
+def test_unknown_is_partial(monkeypatch, tmp_path, capsys, command, flag):
+    from axiom import cli
+    source = "fn f(x: int) -> int ensures return == x { return x }"
+    path = tmp_path / "unknown.ax"
+    path.write_text(source)
+    results = iter([z3.sat, z3.unknown] * 2)
+    monkeypatch.setattr(z3.Solver, "check", lambda self: next(results))
+    monkeypatch.setattr(z3.Solver, "reason_unknown", lambda self: "timeout")
+    summary = run_z3_prover(source)
+    assert summary.status == "PARTIAL_VERIFICATION_UNKNOWN"
+    assert summary.proved_theorems == summary.verified_functions == 0
+    monkeypatch.setattr(sys, "argv", ["axiom", command, flag, str(path)])
+    with pytest.raises(SystemExit) as result:
+        cli.main()
+    assert result.value.code == 2
+    output = capsys.readouterr().out
+    assert "timeout" in output and "UNSAT" not in output
+
+
+def test_unknown_divisor_is_not_safe(monkeypatch, tmp_path, capsys):
+    from axiom import cli
+
+    source = "fn half(x: int) -> int { return x / 2 }"
+    path = tmp_path / "division.ax"
+    path.write_text(source)
+    results = iter([z3.sat, z3.unknown, z3.unknown])
+    monkeypatch.setattr(z3.Solver, "check", lambda self: next(results))
+    monkeypatch.setattr(z3.Solver, "reason_unknown", lambda self: "incomplete")
+    summary = run_z3_prover(source)
+    assert summary.status == "PARTIAL_VERIFICATION_UNKNOWN"
+    assert summary.safe_divisions == 0
+    monkeypatch.setattr(sys, "argv", ["axiom", "emit-smt", str(path)])
+    with pytest.raises(SystemExit) as result:
+        cli.main()
+    assert result.value.code == 2
+    assert "incomplete" in capsys.readouterr().err
+
+
+def test_float_division_is_not_truncated():
+    source = "fn half() -> float ensures return == 1.5 { return 3.0 / 2.0 }"
+    assert run_z3_prover(source).proved_theorems == 1
+
+
+@pytest.mark.parametrize("value", [-(2**63), 2**63 - 1])
+def test_signed_division_at_i64_limits(value):
+    dividend = "-9223372036854775807 - 1" if value < 0 else str(value)
+    quotient = (abs(value) // 3) * (-1 if value < 0 else 1)
+    remainder = value - quotient * 3
+    summary = run_z3_prover(f"""
+    fn divide(x: int) -> int requires x == {dividend}
+        ensures return == {quotient} {{ return x / 3 }}
+    fn remain(x: int) -> int requires x == {dividend}
+        ensures return == {remainder} {{ return x % 3 }}
+    """)
+    assert summary.proved_theorems == 2

@@ -3,21 +3,24 @@
 [![Axiom Version](https://img.shields.io/badge/Axiom-v0.5.0--alpha-blue.svg)](#)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![CI](https://github.com/jaminakoai/axiom/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/jaminakoai/axiom/actions/workflows/ci.yml)
-[![Tests (son tam koşu)](https://img.shields.io/badge/tests%20(son%20tam%20ko%C5%9Fu)-1361-blue.svg)](#son-tam-doğrulanmış-koşu)
+[![Tests (son tam koşu)](https://img.shields.io/badge/tests%20(son%20tam%20ko%C5%9Fu)-1692-blue.svg)](docs/reports/verification-2026-12-21.md)
 [![Benchmarks](https://img.shields.io/badge/Benchmarks-sonuçlar-blue.svg)](benchmarks/RESULTS.md)
 [![Target](https://img.shields.io/badge/Target-Native%20x86__64%20%7C%20ARM64-deneysel-orange.svg)](#)
 
-> Rozetler hakkında: **CI** rozeti GitHub Actions'a canlı bağlıdır (şu an
-> yeşil). **Tests** rozeti sabittir ve yalnızca aşağıda tarih, komut ve sonucu
-> belgelenen **yerel** koşuyu gösterir; CI sonucu değildir — ikisi ayrı
-> kanıtlardır.
+> **CI** rozeti GitHub Actions durumunu gösterir. **Tests** rozeti 21 Aralık
+> 2026 tarihli yerel koşuyu gösterir. Sonuç 1692 geçti ve iki ofansif modül
+> atlandı. Kapsam ve açık işler [doğrulama raporunda](docs/reports/verification-2026-12-21.md).
 
 > **Axiom (λx): sözleşmeli, native derlenen bir sistem programlama dili.**
-> Ölçülen kıyas (bu depodaki benchmarklar, tek makine): Axiom C `-O3`'ün
+> Önceki kıyas (bu depodaki benchmarklar, tek makine): Axiom C `-O3`'ün
 > **1,5–6,3×** yavaşı, Python'un **6,6–29,7×** hızlısı
 > ([benchmarks/RESULTS.md](benchmarks/RESULTS.md)). Sözleşme denetimi
 > derleme anında çalışır, ancak döngülü fonksiyonlarda "kanıtlanamadı" diye
 > raporlanır — her hatayı yakaladığı iddia edilmez.
+
+> Son düzeltmelerin performans ölçümü [21 Aralık raporunda](docs/reports/verification-2026-12-21.md).
+> LLVM Fibonacci örneği yaklaşık 2,2 kat süre aldı. LLVM dizi büyütme örneği
+> zaman aşımına uğradı. Bu alanlarda iyileştirme gerekiyor.
 
 > 🌍 **English:** [README.en.md](README.en.md)
 
@@ -746,7 +749,7 @@ ve platform smoke kanıtları yukarıdaki `8a3220d` bağlantılarındadır.
 - **WASI:** `--sysroot` olmadan derlenmez; WASM encoder deneysel.
 - **Statik bağlama:** ikililer glibc/OpenSSL/zlib'e dinamik bağlı; tam statik
   musl desteği yok.
-- **Registry:** altyapı hazır, yayınlanmış paket yok.
+- **Registry:** imzalı örnek paket yayımlandı; ayrıntılar [G4 yol haritasında](TODO.md).
 - **Saat dilimi:** sabit ofset; IANA/DST veritabanı yok.
 - **Unicode:** NFC/NFD var; NFKC/NFKD yok.
 - **Regex:** POSIX ERE + ReDoS adım bütçesi; PCRE2/RE2 yok.
@@ -784,7 +787,7 @@ parite testi. Güvenlik bildirimi için [SECURITY.md](SECURITY.md).
 1. **Çapraz Derleme ve WASM Hedefleri:** `--target wasm32-wasi` ve `--target aarch64-linux-gnu` gibi hedefler harici sysroot ve çapraz derleme toolchain'i (örn. WASI SDK, gcc-aarch64) gerektirir. Sistemde kurulu sysroot bulunmadığında derleyici açık ve yönlendirici bir hata mesajı ile güvenli şekilde durur; bu hedefler deneysel statüdedir.
 2. **Dinamik Sistem Kütüphane Bağımlılıkları:** Üretilen ELF ikili dosyaları bağımsız çalıştırılabilir olmakla birlikte host sistemin `glibc`, `libssl`, `libcrypto`, `libz` ve `libpthread` kütüphanelerine dinamik olarak bağlanır (tam statik musl desteği yol haritasındadır).
 3. **Self-Hosted Derleyici Durumu:** `bin/axiomc` (`compiler/main.ax`) Axiom ile yazılmış derleyicidir ve **21/21 örneği** derleyip Python sürücüsüyle aynı çıktıyı üretir (`tests/test_self_hosted.py`). Yine de alfa prototipidir: tanılama mesajları ve kapsamlı sözleşme/Z3 doğrulaması için Python bootstrap sürücüsü (`bin/axiom`) önerilir.
-4. **Paket Yöneticisi (`axpm`):** `init/add/install/update/verify/tree/search/remove/build/run/test` komutlarına ek olarak temiz Git commit'inden deterministik, Ed25519 imzalı paket çıkaran `pack` ve bu çıktıları yükleme yapmadan yerel statik Registry dizinine dönüştüren `registry assemble` komutlarını destekler. Yerel (`--path`) ve Git (`--git`, `--rev`) bağımlılıkları SHA-256 ile kilitlenir. Registry v1 paket imzası, semver, geçişli çözümleme ve güvenli arşiv açma sağlar; isteğe bağlı v2, ayrı anahtarlı index imzası ve istemcide gözlemlenmiş sequence rollback kontrolü ekler ([docs/REGISTRY.md](docs/REGISTRY.md)). İlk bağlantıda eski ama hâlâ geçerli index sunumu ve üretim anahtarı işletimi çözülmüş değildir; resmi paket yayımlanmamıştır. İmzasız paketler varsayılan olarak reddedilir; `@kapsam/paket` ad alanı desteklenir.
+4. **Paket Yöneticisi (`axpm`):** `init/add/install/update/verify/tree/search/remove/build/run/test` komutlarına ek olarak temiz Git commit'inden deterministik, Ed25519 imzalı paket çıkaran `pack` ve bu çıktıları yükleme yapmadan yerel statik Registry dizinine dönüştüren `registry assemble` komutlarını destekler. Yerel (`--path`) ve Git (`--git`, `--rev`) bağımlılıkları SHA-256 ile kilitlenir. Registry v1 paket imzası, semver, geçişli çözümleme ve güvenli arşiv açma sağlar; isteğe bağlı v2, ayrı anahtarlı index imzası ve istemcide gözlemlenmiş sequence rollback kontrolü ekler ([docs/REGISTRY.md](docs/REGISTRY.md)). İlk bağlantıda eski ama hâlâ geçerli index sunumu ve üretim anahtarı işletimi çözülmüş değildir; imzalı örnek paket yayımlanmıştır (bkz. [G4 yol haritası](TODO.md)). İmzasız paketler varsayılan olarak reddedilir; `@kapsam/paket` ad alanı desteklenir.
 5. **Bellek Modeli:** String'ler refcount tabanlı sahiplik tablosuyla izlenir. `let`/atama/`return` yollarında, ayrıca **`print(f(x))` ve sonucu atılan ifade deyimlerinde** iç içe üretilen geçici string'ler ifade sonunda bırakılır; `continue`/`break` de döngü gövdesine ait kapsamları temizler. `file_read`, `str_split`, `str_replace`, `str_sub`, `str_trim`, base64/hex/hash gibi üreticiler ve `array_push` sonuçları kapsam çıkışında temizlenir. `str_owned_count()` ile izlenen string sayısı ölçülebilir (C arka ucu).
 6. **LLVM Arka Ucu:** 21 örnek programın tamamı `--backend=llvm` ile derlenir (ofansif `15_redteam_offensive_suite.ax` için `--features offensive` gerekir). `defer`, `?` ve **string kapsam temizliği** de LLVM'de desteklenir (döngü gövdesi, if/else dalları, erken dönüş; kaçış analizi ile struct alanı/cağrı argümanı korunur). `-g` ile LLVM IR'e DWARF metadata (`DICompileUnit`, `DISubprogram`, `DILocation`, `DILocalVariable`) üretilir; üretilen ikili `readelf --debug-dump=line` ile kaynak satırlarını, `--debug-dump=info` ile yerel değişkenleri (`DW_TAG_variable`) içerir.
 7. **Ofansif Güvenlik Modülleri:** `shellcode`, `c2`, `evasion`, `memdump`, `packet_crafter` modülleri varsayılan olarak reddedilir; yalnızca `--features offensive` (veya `AXIOM_FEATURES=offensive`) ile derlenebilir.

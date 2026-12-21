@@ -10,7 +10,7 @@
 |---|---|
 | Proje | Axiom (λx) — contract-driven, native-compiled systems language |
 | Sürüm | `v0.5.0-alpha` |
-| Son güncelleme | 2026-11-23 |
+| Son güncelleme | 2026-12-21 |
 | Aşama | **G5 — Scanner-first v1.0 teknik hazırlığı tamam; yayın kararı ve isteğe bağlı saha kanıtı açık** |
 | Son tamamlanmış tam test paketi | GitHub Actions `2d4d075`: Python 3.10–3.13'in her birinde **1669 geçti, 27 ortam testi atlandı**; ASan/UBSan, LLVM/DWARF ve biçimlendirme dahil [run 45237482054](https://github.com/jaminakoai/axiom/actions/runs/45237482054), **7/7 başarılı** |
 | Son CI denemesi | `2d4d075` [run 45237482054](https://github.com/jaminakoai/axiom/actions/runs/45237482054), **7/7 başarılı** |
@@ -19,7 +19,7 @@
 | CI skip açıklaması | 27 skip Linux CI'da MinGW (16) ve Wine (11) bulunmamasından. Yerel `tests/test_portability.py`: ikisi de kurulu ortamda **34 geçti, 0 skip** (100,70 sn). |
 | Son G1 hedefli doğrulama | YARA/scanner/differential/stress/AST limits/C-LLVM parity: **490 geçti, 0 skip** (224,36 sn) |
 | Son kaydedilmiş başarılı CI | `2d4d075` — [run 45237482054](https://github.com/jaminakoai/axiom/actions/runs/45237482054), **7/7 başarılı**; her Python sürümünde 1669 geçti/27 ortam skip'i, dokümantasyon blokları 55 geçti; platform smoke [run 45237481540](https://github.com/jaminakoai/axiom/actions/runs/45237481540) **3/3 başarılı** |
-| Son tam yerel test paketi | Önceki tam yerel koşu **1686 geçti, 1 başarısız**; README kapsamını değiştiren düzenlemeden kalan G5 belge beklentisi düzeltildi ve G5/docs/spec grubu **42 geçti**. En güncel kod commit'i tam GitHub CI matrisinde doğrulandı. |
+| Son tam yerel test paketi | 2026-12-21, 16cc2ac üzerine yerel düzeltmeler — **1692 geçti, iki ofansif modül atlandı**, 648,72 sn. Son LLVM DWARF düzeltmesi dahil. [Doğrulama ve açık performans işleri](docs/reports/verification-2026-12-21.md). |
 | Son hedefli test paketi | Tarihî scanner rapor şeması pinleme ve G5/docs/spec doğrulaması **57 geçti**; `make fmt-check` ve `git diff --check` temiz. |
 
 ---

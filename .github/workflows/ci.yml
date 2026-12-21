@@ -37,6 +37,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
+      - name: Temiz wheel kurulumu ve C/LLVM çalıştırma
+        if: matrix.python-version == '3.11'
+        run: bash tools/test_wheel.sh
+
       - name: Sürüm bilgisi
         run: |
           clang --version | head -1

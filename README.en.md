@@ -3,21 +3,25 @@
 [![Axiom Version](https://img.shields.io/badge/Axiom-v0.5.0--alpha-blue.svg)](#)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![CI](https://github.com/jaminakoai/axiom/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/jaminakoai/axiom/actions/workflows/ci.yml)
-[![Tests (last full run)](https://img.shields.io/badge/tests%20(last%20full%20run)-1361-blue.svg)](#last-full-verified-run)
+[![Tests (last full run)](https://img.shields.io/badge/tests%20(last%20full%20run)-1692-blue.svg)](docs/reports/verification-2026-12-21.md)
 [![Benchmarks](https://img.shields.io/badge/Benchmarks-results-blue.svg)](benchmarks/RESULTS.md)
 [![Target](https://img.shields.io/badge/Target-Native%20x86__64%20%7C%20ARM64-experimental-orange.svg)](#)
 
-> About the badges: the **CI** badge is live from GitHub Actions (currently
-> green). The **Tests** badge is static and shows only the **local** run
-> documented below with its date, command and result; it is not a CI result —
-> they are two separate pieces of evidence.
+> The **CI** badge shows GitHub Actions status. The static **Tests** badge
+> records the local run on December 21, 2026 with 1692 passed and two offensive
+> modules skipped. See the [verification report](docs/reports/verification-2026-12-21.md)
+> for scope and open issues.
 
 > **Axiom (λx): a contract-driven, natively compiled systems programming language.**
-> Measured comparison (benchmarks in this repo, single machine): Axiom is
+> Earlier comparison (benchmarks in this repo, single machine): Axiom is
 > **1.5–6.3×** slower than C `-O3` and **6.6–29.7×** faster than Python
 > ([benchmarks/RESULTS.md](benchmarks/RESULTS.md)). Contract checking runs at
 > compile time, but reports "could not prove" for functions with loops — it does
 > not claim to catch every error.
+
+> Measurements after the latest fixes are in the [December 21 report](docs/reports/verification-2026-12-21.md).
+> The LLVM Fibonacci example took approximately 2.2 times as long. The LLVM
+> array growth example timed out. Both areas need further work.
 
 > 🌍 **Türkçe:** [README.md](README.md)
 
@@ -749,7 +753,7 @@ smoke evidence is linked above for `8a3220d`.
 - **WASI:** does not build without `--sysroot`; WASM encoder is experimental.
 - **Static linking:** binaries link dynamically to glibc/OpenSSL/zlib; no full
   static musl support.
-- **Registry:** infrastructure ready, zero published packages.
+- **Registry:** a signed example package has been published; see the [G4 roadmap](TODO.md).
 - **Time zones:** fixed offset; no IANA/DST database.
 - **Unicode:** NFC/NFD present; NFKC/NFKD absent.
 - **Regex:** POSIX ERE + ReDoS step budget; no PCRE2/RE2.
@@ -788,7 +792,7 @@ backends. For security reports see [SECURITY.md](SECURITY.md).
 1. **Cross-Compilation and WASM Targets:** Targets such as `--target wasm32-wasi` and `--target aarch64-linux-gnu` require an external sysroot and cross-compilation toolchain (e.g. WASI SDK, gcc-aarch64). When no sysroot is installed on the system, the compiler halts safely with a clear and actionable error message; these targets are experimental.
 2. **Dynamic System Library Dependencies:** While the produced ELF binaries are standalone executables, they dynamically link against the host system's `glibc`, `libssl`, `libcrypto`, `libz`, and `libpthread` libraries (full static musl support is on the roadmap).
 3. **Self-Hosted Compiler Status:** `bin/axiomc` (`compiler/main.ax`) is a compiler written in Axiom and **compiles all 21/21 examples**, producing the same output as the Python driver (`tests/test_self_hosted.py`). It is still an alpha prototype: for diagnostics and full contract/Z3 verification the Python bootstrap driver (`bin/axiom`) is recommended.
-4. **Package Manager (`axpm`):** Alongside `init/add/install/update/verify/tree/search/remove/build/run/test`, `pack` creates deterministic, Ed25519-signed artifacts from a clean Git commit, and `registry assemble` validates those artifacts and builds a local static registry without uploading. Registry v1 verifies package signatures; optional v2 adds a separately keyed signed index and client-side rollback detection after a higher sequence has been observed (see [docs/REGISTRY.md](docs/REGISTRY.md)). First-use replay of an older, still-valid index and production key operations remain unresolved; no official package has been published. Unsigned packages are rejected by default; namespace packages (`@scope/name`) are supported.
+4. **Package Manager (`axpm`):** Alongside `init/add/install/update/verify/tree/search/remove/build/run/test`, `pack` creates deterministic, Ed25519-signed artifacts from a clean Git commit, and `registry assemble` validates those artifacts and builds a local static registry without uploading. Registry v1 verifies package signatures; optional v2 adds a separately keyed signed index and client-side rollback detection after a higher sequence has been observed (see [docs/REGISTRY.md](docs/REGISTRY.md)). First-use replay of an older, still-valid index and production key operations remain unresolved; a signed example package has been published (see the [G4 roadmap](TODO.md)). Unsigned packages are rejected by default; namespace packages (`@scope/name`) are supported.
 5. **Memory Model:** Strings are tracked with a refcount-based ownership table. Nested temporary strings are released at the end of the expression along `let`/assignment/`return` paths **and** for `print(f(x))` and discarded expression statements; `continue`/`break` also clean up the scopes owned by the loop body. Producers such as `file_read`, `str_split`, `str_replace`, `str_sub`, `str_trim`, base64/hex/hash, and `array_push` results are cleaned up on scope exit. The number of tracked strings is observable via `str_owned_count()` (C backend).
 6. **LLVM Backend:** All 21 example programs compile with `--backend=llvm` (the offensive `15_redteam_offensive_suite.ax` requires `--features offensive`). `defer`, `?`, and **string scope cleanup** are also supported in LLVM (loop bodies, if/else branches, early returns; escape analysis preserves struct fields/call arguments). With `-g`, DWARF metadata (`DICompileUnit`, `DISubprogram`, `DILocation`, `DILocalVariable`) is emitted into LLVM IR; the produced binary contains source lines via `readelf --debug-dump=line` and local variables (`DW_TAG_variable`) via `--debug-dump=info`.
 7. **Offensive Security Modules:** The `shellcode`, `c2`, `evasion`, `memdump`, and `packet_crafter` modules are rejected by default; they can only be compiled with `--features offensive` (or `AXIOM_FEATURES=offensive`).

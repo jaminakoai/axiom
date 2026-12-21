@@ -42,11 +42,14 @@ axpm = "axiom.package_manager:main"
 axiom-lsp = "axiom.lsp:main"
 
 [tool.setuptools]
-packages = ["axiom"]
+include-package-data = false
+packages = ["axiom", "axiom.std"]
+package-dir = {"axiom.std" = "std"}
 
 [tool.setuptools.package-data]
+"axiom.std" = ["**/*.ax"]
 axiom = [
-    "runtime.h",
+    "*.h",
     "axiom_llvm_runtime.c",
     "registry-package-public.pem",
     "registry-index-public.pem",

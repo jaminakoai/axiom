@@ -387,3 +387,19 @@ fn main() -> void {
     assert "305419896" in res.stdout
     assert "10.5" in res.stdout
     assert "ALL_AXIOM_RESOURCES_FREED_CLEANLY" in res.stdout
+
+
+@require_asan
+def test_base64_result_uses_managed_string_storage():
+    result = compile_and_run_c(f"""
+    #include "{RUNTIME_H}"
+    int main(void) {{
+        ax_int mark = axiom_temp_mark();
+        ax_str encoded = axiom_base64_encode("abc");
+        if (strcmp(encoded, "YWJj") != 0) return 1;
+        axiom_str_owned_release(&encoded);
+        axiom_temp_release(mark);
+        return encoded != NULL || g_axiom_owned_live != 0;
+    }}
+    """)
+    assert result.returncode == 0, result.stderr

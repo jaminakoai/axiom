@@ -31,6 +31,18 @@ def extract_all_loops(stmt: Any) -> List[Any]:
             loops.extend(extract_all_loops(arm.body))
     return loops
 
+
+class SolverUnknown(Exception):
+    """Stop the current proof obligation without counting it as proved."""
+
+
+def _check(solver: z3.Solver) -> z3.CheckSatResult:
+    result = solver.check()
+    if result == z3.unknown:
+        raise SolverUnknown(solver.reason_unknown())
+    return result
+
+
 class Z3ProofSummary:
     def __init__(self):
         self.verified_functions: int = 0
@@ -123,6 +135,12 @@ class Z3Prover:
                 return left - right
             elif op == '*':
                 return left * right
+            elif op in ('/', '%') and z3.is_int(left) and z3.is_int(right):
+                # C and LLVM truncate toward zero. Z3 div on magnitudes
+                # avoids rounding negative quotients down.
+                magnitude = z3.Abs(left) / z3.Abs(right)
+                quotient = z3.If((left < 0) != (right < 0), -magnitude, magnitude)
+                return quotient if op == '/' else left - quotient * right
             elif op == '/':
                 return left / right
             elif op == '%':
@@ -301,7 +319,7 @@ class Z3Prover:
             s.add(pc)
         s.add(denom == 0)
 
-        if s.check() == z3.sat:
+        if _check(s) == z3.sat:
             m = s.model()
             ce_parts = [f"{d} = {m[d]}" for d in m.decls()]
             ce_str = ", ".join(ce_parts)
@@ -342,7 +360,7 @@ class Z3Prover:
                 s.add(pc)
             s.add(z3.Not(req_z3))
 
-            if s.check() == z3.sat:
+            if _check(s) == z3.sat:
                 m = s.model()
                 ce_parts = [f"{p.name} = {m.eval(call_env[p.name])}" for p in target_fn.params if p.name in call_env]
                 ce_str = ", ".join(ce_parts)
@@ -406,7 +424,7 @@ class Z3Prover:
                 s.add(pc)
             s.add(z3.Not(cond_z3))
 
-            if s.check() == z3.sat:
+            if _check(s) == z3.sat:
                 m = s.model()
                 ce_parts = []
                 for p in func.params:
@@ -503,7 +521,7 @@ class Z3Prover:
                     s.add(pc)
                 s.add(z3.Not(inv_z3))
 
-                if s.check() == z3.sat:
+                if _check(s) == z3.sat:
                     m = s.model()
                     ce_parts = []
                     for p in func.params:
@@ -566,7 +584,7 @@ class Z3Prover:
                     s.add(pc)
                 s.add(z3.Not(inv_after_z3))
 
-                if s.check() == z3.sat:
+                if _check(s) == z3.sat:
                     m = s.model()
                     ce_parts = []
                     for p in func.params:
@@ -621,7 +639,7 @@ class Z3Prover:
                         solver.add(pc)
                     solver.add(z3.Not(ens_z3))
 
-                    if solver.check() == z3.sat:
+                    if _check(solver) == z3.sat:
                         m = solver.model()
                         ce_parts = []
                         for p in func.params:
@@ -665,7 +683,7 @@ class Z3Prover:
                 precond_solver.add(r_z3)
 
         # Check if preconditions are self-consistent (satisfiable)
-        if precond_solver.check() == z3.unsat:
+        if _check(precond_solver) == z3.unsat:
             raise ProofError(
                 f"'{func.name}' fonksiyonunun ön koşulları (requires) çelişkili (unsatisfiable)!",
                 func.line, func.col
@@ -714,7 +732,7 @@ class Z3Prover:
                     # Disprove by asserting negation of ensures
                     solver.add(z3.Not(ens_z3))
 
-                    res = solver.check()
+                    res = _check(solver)
                     if res == z3.sat:
                         model = solver.model()
                         ce_parts = []
@@ -749,7 +767,11 @@ class Z3Prover:
             if isinstance(decl, FunctionDecl):
                 if len(getattr(decl, 'type_params', [])) > 0:
                     continue
-                self.verify_function(decl)
+                try:
+                    self.verify_function(decl)
+                except SolverUnknown as exc:
+                    self.summary.status = "PARTIAL_VERIFICATION_UNKNOWN"
+                    self.summary.details.append(f"'{decl.name}' Z3 UNKNOWN: {exc}")
 
         return self.summary
 

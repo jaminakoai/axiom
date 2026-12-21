@@ -1385,10 +1385,12 @@ class CCodeGenerator:
             # Arithmetic zero-division, overflow and zero-modulo safety
             line = getattr(expr, 'line', 0) or 0
             result_t = getattr(expr, 'inferred_type', None)
+            if expr.op == '/' and result_t == 'int':
+                return f"axiom_checked_div({l}, {r}, {line})"
             if expr.op == '/':
                 return f"axiom_safe_div({l}, {r}, {line})"
             elif expr.op == '%':
-                return f"axiom_safe_mod({l}, {r}, {line})"
+                return f"axiom_checked_mod({l}, {r}, {line})"
             elif expr.op == '+' and result_t == 'int' and l_t == 'int' and r_t == 'int':
                 return f"axiom_safe_add({l}, {r}, {line})"
             elif expr.op == '-' and result_t == 'int' and l_t == 'int' and r_t == 'int':

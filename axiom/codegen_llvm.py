@@ -334,6 +334,11 @@ class LLVMCodeGenerator:
             'declare i64 @axiom_atomic_add(i64, i64)',
             'declare i64 @axiom_atomic_get(i64)',
             'declare void @axiom_sleep_ms(i64)',
+            'declare i64 @axiom_checked_add(i64, i64, i32)',
+            'declare i64 @axiom_checked_sub(i64, i64, i32)',
+            'declare i64 @axiom_checked_mul(i64, i64, i32)',
+            'declare i64 @axiom_checked_div(i64, i64, i32)',
+            'declare i64 @axiom_checked_mod(i64, i64, i32)',
             'declare void @axiom_contract_fail(i8*, i8*, i8*, i32, i8*)',
             'declare void @axiom_str_free(i8*)',
             'declare void @axiom_str_retain(i8*)',
@@ -1645,7 +1650,7 @@ class LLVMCodeGenerator:
                 if t == 'double':
                     self.emit_instr(f"{reg} = fsub double 0.0, {op_reg}")
                 else:
-                    self.emit_instr(f"{reg} = sub i64 0, {op_reg}")
+                    self.emit_instr(f"{reg} = call i64 @axiom_checked_sub(i64 0, i64 {op_reg}, i32 {expr.line})")
                 return (t, reg)
             elif expr.op in ('not', '!'):
                 reg = self.new_reg("not")
@@ -1736,10 +1741,10 @@ class LLVMCodeGenerator:
                     return ('i1', reg)
 
             # Integer arithmetic & comparisons
-            arith_map = {'+': 'add', '-': 'sub', '*': 'mul', '/': 'sdiv', '%': 'srem'}
+            arith_map = {'+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '%': 'mod'}
             if op in arith_map:
                 reg = self.new_reg("iop")
-                self.emit_instr(f"{reg} = {arith_map[op]} i64 {left_reg}, {right_reg}")
+                self.emit_instr(f"{reg} = call i64 @axiom_checked_{arith_map[op]}(i64 {left_reg}, i64 {right_reg}, i32 {expr.line})")
                 return ('i64', reg)
 
             cmp_map = {'<': 'slt', '<=': 'sle', '>': 'sgt', '>=': 'sge', '==': 'eq', '!=': 'ne'}

@@ -371,9 +371,22 @@ class SymbolicProver:
                     )
                 self.summary.safe_divisions += 1
                 if expr.op == '/':
-                    return left_int / right_int
-                else:
-                    return Interval(0, max(0, abs(right_int.max) - 1))
+                    bounds = left_int / right_int
+                    if getattr(expr, 'inferred_type', None) != 'int':
+                        return bounds
+                    if math.isnan(bounds.min) or math.isnan(bounds.max):
+                        return Interval.universe()
+                    return Interval(
+                        math.trunc(bounds.min) if math.isfinite(bounds.min) else bounds.min,
+                        math.trunc(bounds.max) if math.isfinite(bounds.max) else bounds.max,
+                    )
+                # Signed remainder follows the dividend, even for negative divisors.
+                if left_int.is_point and right_int.is_point:
+                    remainder = math.fmod(left_int.min, right_int.min)
+                    return Interval.point(remainder)
+                limit = max(abs(right_int.min), abs(right_int.max)) - 1
+                return Interval(max(-limit, min(0, left_int.min)),
+                                min(limit, max(0, left_int.max)))
 
             elif expr.op in ('<', '<=', '>', '>=', '==', '!='):
                 # Mantiksal karsilastirma

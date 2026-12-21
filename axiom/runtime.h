@@ -851,6 +851,33 @@ AXIOM_RUNTIME_FN ax_int axiom_bounds_check(ax_int idx, ax_int len, const char* f
     -_ax_neg_a; \
 })
 
+/* Shared checked integer operations for native backends. */
+AXIOM_RUNTIME_FN ax_int axiom_checked_add(ax_int a, ax_int b, int line) {
+    return axiom_safe_add(a, b, line);
+}
+
+AXIOM_RUNTIME_FN ax_int axiom_checked_sub(ax_int a, ax_int b, int line) {
+    return axiom_safe_sub(a, b, line);
+}
+
+AXIOM_RUNTIME_FN ax_int axiom_checked_mul(ax_int a, ax_int b, int line) {
+    return axiom_safe_mul(a, b, line);
+}
+
+AXIOM_RUNTIME_FN ax_int axiom_checked_div(ax_int a, ax_int b, int line) {
+    if (a == INT64_MIN && b == -1) {
+        axiom_contract_fail("ARITHMETIC_OVERFLOW", "tasma yok", "div", line, "Tamsayi bolme tasmasi!");
+    }
+    return axiom_safe_div(a, b, line);
+}
+
+AXIOM_RUNTIME_FN ax_int axiom_checked_mod(ax_int a, ax_int b, int line) {
+    if (a == INT64_MIN && b == -1) {
+        axiom_contract_fail("ARITHMETIC_OVERFLOW", "tasma yok", "mod", line, "Tamsayi bolme tasmasi!");
+    }
+    return axiom_safe_mod(a, b, line);
+}
+
 #define axiom_array_push(arr, elem) ({ \
     __typeof__(arr) _ax_arr = (arr); \
     __typeof__(elem) _ax_val = (elem); \
@@ -2926,8 +2953,7 @@ AXIOM_RUNTIME_FN ax_str axiom_base64_encode(const char* s) {
     if (in_len == 0) return axiom_owned_str_wrap("");
 
     size_t out_len = 4 * ((in_len + 2) / 3);
-    char* out = (char*)malloc(out_len + 1);
-    if (!out) return axiom_owned_str_wrap("");
+    char* out = axiom_str_alloc(out_len);
 
     size_t i = 0, j = 0;
     while (i < in_len) {

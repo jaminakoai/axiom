@@ -5,6 +5,22 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) · Sürümleme:
 
 ## [Unreleased]
 
+### 21 Aralık 2026 doğrulama ve düzeltmeleri
+
+- Z3 tamsayı bölümü ve kalan semantiği native arka uçlarla eşleştirildi.
+  Çözücü unknown döndürdüğünde kesin ispat sayılmıyor ve CLI çıkış 2 veriyor.
+- Sembolik aralık analizinde tamsayı bölümü ve işaretli kalan düzeltildi.
+- Base64 çıktısı yönetilen metin belleğine taşındı. JWT örneğinde görülen
+  serbest bırakılmış belleğe erişim giderildi.
+- LLVM tamsayı işlemleri için taşma ve sıfır bölen kontrolleri eklendi.
+  C bölüm/kalan işlemlerinde INT64_MIN / -1 sınırı korunuyor.
+- LLVM hata ayıklama derlemesi, açık -O verilmezse -O0 kullanıyor.
+- Wheel paketine standart kütüphane ve C başlıkları dahil edildi.
+  Temiz wheel kurulumunda C/LLVM derleme kontrolü CI'a eklendi.
+- Yerel regresyonda 1692 test geçti, iki ofansif modül atlandı. LLVM dizi
+  büyütme zaman aşımı ve taşma kontrolünün performans maliyeti açık.
+  [Doğrulama raporu](docs/reports/verification-2026-12-21.md).
+
 ### Değiştirilen
 - G5'te kararlı API sınırı, SemVer, iki sonraki minor sürümlük kaldırma penceresi
   ve eski minor fixture CI politikası belirlendi. Scanner-first v1.0 için somut

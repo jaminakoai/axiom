@@ -17,7 +17,11 @@ class ModuleError(Exception):
         self.col = col
         self.file_path = file_path
 
-STD_DIR = (Path(__file__).resolve().parent.parent / "std").resolve()
+# Wheels carry std inside axiom. Source checkouts keep it at the project root.
+_PACKAGE_DIR = Path(__file__).resolve().parent
+STD_DIR = _PACKAGE_DIR / "std"
+if not STD_DIR.is_dir():
+    STD_DIR = _PACKAGE_DIR.parent / "std"
 
 OFFENSIVE_MODULES = {
     "security/shellcode": "std:security:shellcode",

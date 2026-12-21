@@ -177,6 +177,8 @@ let port: int = 8080    # açık tip
 
 `+ - * / %` — `int` işlemlerinde **taşma denetlenir**: taşma `ARITHMETIC_OVERFLOW` ile programı `exit 101` ile durdurur. `/` ve `%` sıfır böleninde `ARITHMETIC_ZERO_DIV` ile durdurur.
 
+İki `int` için bölüm sıfıra doğru yuvarlanır. Kalan, sıfır veya bölünenle aynı işaretlidir. Örneğin `-3 / 2` sonucu `-1`, `-3 % 2` sonucu `-1` ve `3 % -2` sonucu `1` olur.
+
 `float` işlemlerinde taşma denetlenmez (IEEE-754 davranışı).
 
 ### 6.2 Metin birleştirme
@@ -315,6 +317,8 @@ fn ad(p1: Tip1, p2: Tip2) -> DonusTipi
 | `verify` | Deyim olarak | `exit 101`, `VERIFY` |
 
 `ensures` içinde `return` sembolü, dönen değeri temsil eder.
+
+`axiom prove --smt`, `axiom check --smt` ve `axiom check --all` komutlarında Z3 bir sorgu için `unknown` döndürürse ilgili yükümlülük kanıtlanmış sayılmaz. Başka bir hata yoksa komut belirsizlik nedenini bildirir ve kısmi doğrulama koduyla (`exit 2`) sonlanır.
 
 **Sözleşmeler programlama hataları içindir.** Kullanıcı girdisi, dosya yokluğu gibi *beklenen* durumlar `Result` ile ele alınmalıdır (§9).
 
